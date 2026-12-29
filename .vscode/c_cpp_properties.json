@@ -1,10 +1,21 @@
 {
   "version": 4,
-  "configurations": [{
-    "name": "toyos",
-    "compilerPath": "C:/riscv/bin/riscv-none-elf-gcc.exe",
-    "compilerArgs": ["-march=rv64imac_zicsr", "-mabi=lp64", "-ffreestanding"],
-    "includePath": ["${workspaceFolder}/kernel"],
-    "intelliSenseMode": "gcc-x64"
-  }]
+  "configurations": [
+    {
+      "name": "windows-gcc-x86",
+      "compilerPath": "C:/riscv/bin/riscv-none-elf-gcc.exe",
+      "compilerArgs": [
+        "-march=rv64imac_zicsr",
+        "-mabi=lp64",
+        "-ffreestanding"
+      ],
+      "includePath": [
+        "${workspaceFolder}/**",
+        "${workspaceFolder}/kernel"
+      ],
+      "intelliSenseMode": "windows-gcc-x86",
+      "cStandard": "${default}",
+      "cppStandard": "${default}"
+    }
+  ]
 }
