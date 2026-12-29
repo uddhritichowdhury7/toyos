@@ -29,3 +29,18 @@ int mappages(uint64_t *table, uint64_t va, uint64_t pa, uint64_t size, int perm)
   }
   return 0;
 }
+
+void vm_init(void) {
+  uint64_t *top = kalloc();
+  if (!top) panic("no memory");
+  // 2 = read, 4 = write, 8 = execute, 64 = accessed, 128 = dirty
+  if (mappages(top, 0x10000000, 0x10000000, PGSIZE, 2 | 4 | 64 | 128))
+    panic("map uart");
+  if (mappages(top, 0x80200000, 0x80200000, PHYS_END - 0x80200000,
+               2 | 4 | 8 | 64 | 128))
+    panic("map kernel");
+  uint64_t satp = (8UL << 60) | ((uint64_t)top >> 12);  // 8 = Sv39
+  asm volatile("sfence.vma");
+  asm volatile("csrw satp, %0" : : "r"(satp));
+  asm volatile("sfence.vma");
+}
