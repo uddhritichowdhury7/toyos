@@ -1,7 +1,8 @@
 #include "kernel.h"
 #define TICK 1000000UL
 void trapvec(void);
-static int ticks;
+void yield(void);
+volatile int ticks;
 
 static void set_timer(void) {
   uint64_t now;
@@ -20,12 +21,16 @@ void trap_init(void) {
 }
 
 void trap(void) {
-  uint64_t cause, epc;
+  uint64_t cause, epc, status;
   asm volatile("csrr %0, scause" : "=r"(cause));
   asm volatile("csrr %0, sepc" : "=r"(epc));
+  asm volatile("csrr %0, sstatus" : "=r"(status));
   if (cause == ((1UL << 63) | 5)) {
     if (++ticks <= 3) kprintf("tick %d\n", ticks);
     set_timer();
+    yield();   // other threads trap too, so restore our own values after
+    asm volatile("csrw sepc, %0" : : "r"(epc));
+    asm volatile("csrw sstatus, %0" : : "r"(status));
   } else {
     uint64_t addr;
     asm volatile("csrr %0, stval" : "=r"(addr));
