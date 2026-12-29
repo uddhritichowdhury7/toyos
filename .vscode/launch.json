@@ -1,0 +1,16 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug kernel",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/kernel.elf",
+      "cwd": "${workspaceFolder}",
+      "MIMode": "gdb",
+      "miDebuggerPath": "C:/riscv/bin/riscv-none-elf-gdb.exe",
+      "miDebuggerServerAddress": "localhost:1234",
+      "preLaunchTask": "qemu-debug"
+    }
+  ]
+}

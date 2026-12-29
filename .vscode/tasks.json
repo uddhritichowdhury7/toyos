@@ -1,0 +1,15 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "build", "type": "shell", "command": "make", "group": { "kind": "build", "isDefault": true }, "problemMatcher": "$gcc" },
+    { "label": "run", "type": "shell", "command": "make run", "problemMatcher": [] },
+    { "label": "test", "type": "shell", "command": "make test", "group": "test", "problemMatcher": [] },
+    {
+      "label": "qemu-debug", "type": "shell", "command": "make debug", "isBackground": true,
+      "problemMatcher": {
+        "pattern": { "regexp": "^(.*):(\\d+):(\\d+): (error|warning): (.*)$", "file": 1, "line": 2, "column": 3, "severity": 4, "message": 5 },
+        "background": { "activeOnStart": true, "beginsPattern": "riscv64", "endsPattern": "qemu-system-riscv64" }
+      }
+    }
+  ]
+}
