@@ -1,9 +1,9 @@
 #include "kernel.h"
-#define TICK 1000000UL          /* 0.1 s on QEMU's 10 MHz clock */
+#define TICK 1000000UL
 void trapvec(void);
 static int ticks;
 
-static void set_timer(void) {   /* SBI TIME extension */
+static void set_timer(void) {
   uint64_t now;
   asm volatile("rdtime %0" : "=r"(now));
   register uint64_t a0 asm("a0") = now + TICK;
@@ -11,12 +11,14 @@ static void set_timer(void) {   /* SBI TIME extension */
   register uint64_t a7 asm("a7") = 0x54494D45;
   asm volatile("ecall" : "+r"(a0) : "r"(a6), "r"(a7) : "a1", "memory");
 }
+
 void trap_init(void) {
   asm volatile("csrw stvec, %0" : : "r"(trapvec));
   set_timer();
-  asm volatile("csrs sie, %0" : : "r"(1UL << 5));      /* timer */
-  asm volatile("csrs sstatus, %0" : : "r"(1UL << 1));  /* global */
+  asm volatile("csrs sie, %0" : : "r"(1UL << 5));
+  asm volatile("csrs sstatus, %0" : : "r"(1UL << 1));
 }
+
 void trap(void) {
   uint64_t cause, epc;
   asm volatile("csrr %0, scause" : "=r"(cause));
@@ -25,7 +27,9 @@ void trap(void) {
     if (++ticks <= 3) kprintf("tick %d\n", ticks);
     set_timer();
   } else {
-    kprintf("scause=%p sepc=%p\n", cause, epc);
+    uint64_t addr;
+    asm volatile("csrr %0, stval" : "=r"(addr));
+    kprintf("scause=%p sepc=%p bad address=%p\n", cause, epc, addr);
     panic("unexpected trap");
   }
 }

@@ -9,5 +9,8 @@ void kmain(void) {
   vm_init();
   kprintf("paging on\n");
   trap_init();
+
+ 
+
   for (;;) asm volatile("wfi");
 }
