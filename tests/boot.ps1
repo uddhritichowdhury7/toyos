@@ -1,35 +1,40 @@
-# Boots the kernel, types shell commands over a local TCP serial port, checks output.
-$qemuArgs = "-machine virt -m 128M -display none -monitor none -serial tcp:127.0.0.1:4555,server=on,wait=on -bios default -kernel kernel.elf"
-$p = Start-Process qemu-system-riscv64 -ArgumentList $qemuArgs -PassThru -NoNewWindow
-$script:out = ""
-try {
-  Start-Sleep -Seconds 1
-  $client = New-Object System.Net.Sockets.TcpClient("127.0.0.1", 4555)
-  $stream = $client.GetStream()
-  function Read-For($seconds) {
+# Boots twice on a scratch disk, typing shell commands over a TCP serial port.
+[IO.File]::WriteAllBytes("$PWD\test.img", (New-Object byte[] 1048576))
+
+function Run-Boot($commands) {
+  $qemuArgs = "-machine virt -m 128M -display none -monitor none -serial tcp:127.0.0.1:4555,server=on,wait=on -bios default -kernel kernel.elf -global virtio-mmio.force-legacy=false -drive file=test.img,if=none,format=raw,id=hd0 -device virtio-blk-device,drive=hd0,bus=virtio-mmio-bus.0"
+  $p = Start-Process qemu-system-riscv64 -ArgumentList $qemuArgs -PassThru -NoNewWindow
+  $out = New-Object Text.StringBuilder
+  try {
+    Start-Sleep -Seconds 1
+    $client = New-Object System.Net.Sockets.TcpClient("127.0.0.1", 4555)
+    $stream = $client.GetStream()
     $buf = New-Object byte[] 4096
-    $end = (Get-Date).AddSeconds($seconds)
-    while ((Get-Date) -lt $end) {
-      if ($stream.DataAvailable) {
-        $n = $stream.Read($buf, 0, $buf.Length)
-        $script:out += [Text.Encoding]::ASCII.GetString($buf, 0, $n)
-      } else { Start-Sleep -Milliseconds 50 }
+    foreach ($cmd in @("") + $commands) {
+      if ($cmd) {
+        foreach ($ch in "$cmd`r".ToCharArray()) {
+          $stream.WriteByte([byte]$ch); Start-Sleep -Milliseconds 30
+        }
+      }
+      $wait = if ($cmd) { 1 } else { 3 }
+      $end = (Get-Date).AddSeconds($wait)
+      while ((Get-Date) -lt $end) {
+        if ($stream.DataAvailable) {
+          $n = $stream.Read($buf, 0, $buf.Length)
+          [void]$out.Append([Text.Encoding]::ASCII.GetString($buf, 0, $n))
+        } else { Start-Sleep -Milliseconds 50 }
+      }
     }
+    $client.Close()
+  } finally {
+    Stop-Process -Id $p.Id -ErrorAction SilentlyContinue
+    $p.WaitForExit()
   }
-  Read-For 3
-  foreach ($cmd in "hello", "forktest", "spy", "hello") {
-    foreach ($ch in "$cmd`r".ToCharArray()) {
-      $stream.WriteByte([byte]$ch); Start-Sleep -Milliseconds 30
-    }
-    Read-For 1
-  }
-  $client.Close()
-} finally {
-  Stop-Process -Id $p.Id -ErrorAction SilentlyContinue
+  $out.ToString()
 }
-$ok = $true
-foreach ($want in "hello from user mode", "memory is private", "killed") {
-  if (-not $script:out.Contains($want)) { $ok = $false }
-}
-if ($ok -and -not $script:out.Contains("FAIL")) { Write-Host "PASS" }
-else { Write-Host "FAIL"; Write-Host $script:out; exit 1 }
+
+$first = Run-Boot @("hello", "forktest", "spy", "write note saved-on-disk")
+$second = Run-Boot @("cat note")
+$ok = $first.Contains("hello from user mode") -and $first.Contains("memory is private") `
+  -and $first.Contains("killed") -and $second.Contains("saved-on-disk")
+if ($ok) { Write-Host "PASS" } else { Write-Host "FAIL"; Write-Host $first; Write-Host $second; exit 1 }

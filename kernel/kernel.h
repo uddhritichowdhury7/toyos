@@ -3,6 +3,9 @@
 #include <stddef.h>
 #define PGSIZE 4096
 #define PHYS_END 0x88000000UL
+#define VIRTIO 0x10001000UL      /* first virtio-mmio slot */
+#define FS_NAME 16
+#define FS_MAX 4096
 #define USER_TOP 0x40000UL       /* user memory is 0 .. USER_TOP */
 
 enum { PTE_V = 1, PTE_R = 2, PTE_W = 4, PTE_X = 8, PTE_U = 16, PTE_A = 64, PTE_D = 128 };
@@ -53,3 +56,11 @@ int proc_wait(void);
 void proc_exit(void);
 void syscall(struct frame *f);
 uint64_t load_program(uint64_t *table, const char *name);
+void disk_init(void);
+void disk_rw(uint64_t sector, void *buf, int write);
+void fs_init(void);
+int fs_write(const char *name, const char *data, int len);
+int fs_read(const char *name, char *data, int max);
+int fs_remove(const char *name);
+void fs_list(void);
+int map_devices(uint64_t *table);

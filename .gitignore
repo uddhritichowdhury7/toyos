@@ -1,3 +1,5 @@
 kernel.elf
 boot.log
 user/*.elf
+disk.img
+test.img

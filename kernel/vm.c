@@ -32,9 +32,11 @@ int mappages(uint64_t *table, uint64_t va, uint64_t pa, uint64_t size, int perm)
   return 0;
 }
 
-static void map_uart(uint64_t *t) {
-  if (mappages(t, 0x10000000, 0x10000000, PGSIZE, PTE_R | PTE_W | PTE_A | PTE_D))
-    panic("map uart");
+// UART and disk registers, kernel only.
+int map_devices(uint64_t *t) {
+  int perm = PTE_R | PTE_W | PTE_A | PTE_D;
+  if (mappages(t, 0x10000000, 0x10000000, PGSIZE, perm)) return -1;
+  return mappages(t, VIRTIO, VIRTIO, PGSIZE, perm);
 }
 
 void vm_switch(uint64_t *table) {
@@ -46,7 +48,7 @@ void vm_switch(uint64_t *table) {
 void vm_init(void) {
   kernel_table = kalloc();
   if (!kernel_table) panic("no memory");
-  map_uart(kernel_table);
+  if (map_devices(kernel_table)) panic("map devices");
   if (mappages(kernel_table, 0x80200000, 0x80200000, PHYS_END - 0x80200000,
                PTE_R | PTE_W | PTE_X | PTE_A | PTE_D))
     panic("map kernel");
@@ -58,7 +60,7 @@ uint64_t *user_table(void) {
   uint64_t *t = kalloc();
   if (!t) return 0;
   t[2] = kernel_table[2];        // share the kernel's lower-level tables
-  if (mappages(t, 0x10000000, 0x10000000, PGSIZE, PTE_R | PTE_W | PTE_A | PTE_D)) {
+  if (map_devices(t)) {
     user_free(t);
     return 0;
   }
