@@ -4,10 +4,13 @@ CC = $(CROSS)gcc
 COMMON = -Wall -Wextra -Werror -O1 -ffreestanding -nostdlib -mcmodel=medany \
          -march=rv64imac_zicsr -mabi=lp64
 CFLAGS = $(COMMON) -g -fno-omit-frame-pointer
+ifdef EAGER
+CFLAGS += -DEAGER_FORK
+endif
 SRC = $(addprefix kernel/,entry.S trapvec.S swtch.S programs.S main.c console.c \
         kalloc.c vm.c trap.c proc.c syscall.c elf.c \
         virtio.c fs.c)
-PROGS = user/sh.elf user/hello.elf user/forktest.elf user/spy.elf
+PROGS = user/sh.elf user/hello.elf user/forktest.elf user/spy.elf user/cowtest.elf
 QEMU = qemu-system-riscv64 -machine virt -m 128M -nographic -bios default -kernel kernel.elf \
        -global virtio-mmio.force-legacy=false \
        -drive file=disk.img,if=none,format=raw,id=hd0 \

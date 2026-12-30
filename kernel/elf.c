@@ -10,9 +10,10 @@ struct phdr {
   uint32_t type, flags;
   uint64_t offset, vaddr, paddr, filesz, memsz, align;
 };
-extern char sh_elf[], hello_elf[], forktest_elf[], spy_elf[];
+extern char sh_elf[], hello_elf[], forktest_elf[], spy_elf[], cowtest_elf[];
 static struct { const char *name; char *image; } programs[] = {
   {"sh", sh_elf}, {"hello", hello_elf}, {"forktest", forktest_elf}, {"spy", spy_elf},
+  {"cowtest", cowtest_elf},
 };
 
 static int same(const char *a, const char *b) {

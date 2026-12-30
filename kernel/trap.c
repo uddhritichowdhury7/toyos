@@ -30,6 +30,8 @@ void trap(struct frame *f) {
   } else if (from_user && cause == 8) {
     f->sepc += 4;                 // resume after the ecall
     syscall(f);
+  } else if (from_user && cause == 15 && cow_fault(current->table, addr) == 0) {
+    // copy made; the store runs again
   } else if (from_user) {
     kprintf("process %d killed: scause=%p address=%p\n", current->pid, cause, addr);
     proc_exit();

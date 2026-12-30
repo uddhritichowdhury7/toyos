@@ -1,6 +1,6 @@
 #include "kernel.h"
 // a7 = number: 1 write, 2 exit, 3 yield, 4 read, 5 fork, 6 exec, 7 wait,
-// 8 writefile, 9 readfile, 10 remove, 11 list
+// 8 writefile, 9 readfile, 10 remove, 11 list, 12 free pages
 
 // Never trust a user pointer: every byte is checked.
 static long sys_write(uint64_t va, uint64_t len) {
@@ -86,6 +86,7 @@ void syscall(struct frame *f) {
     case 9: f->a0 = sys_readfile(f->a0, f->a1, f->a2); break;
     case 10: f->a0 = sys_remove(f->a0); break;
     case 11: fs_list(); break;
+    case 12: f->a0 = kfree_pages(); break;
     default: f->a0 = -1;
   }
 }

@@ -9,3 +9,4 @@ PROG sh
 PROG hello
 PROG forktest
 PROG spy
+PROG cowtest

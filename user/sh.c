@@ -57,7 +57,7 @@ int main(void) {
     readline(line, sizeof(line));
     if (!line[0]) continue;
     if (line[0] == 'h' && line[1] == 'e' && line[2] == 'l' && line[3] == 'p' && !line[4]) {
-      print("programs: hello forktest spy\nfiles: ls, cat NAME, rm NAME, write NAME TEXT\n");
+      print("programs: hello forktest spy cowtest\nfiles: ls, cat NAME, rm NAME, write NAME TEXT\n");
       continue;
     }
     if (file_command(line)) continue;

@@ -33,8 +33,8 @@ function Run-Boot($commands) {
   $out.ToString()
 }
 
-$first = Run-Boot @("hello", "forktest", "spy", "write note saved-on-disk")
+$first = Run-Boot @("hello", "forktest", "spy", "cowtest", "write note saved-on-disk")
 $second = Run-Boot @("cat note")
 $ok = $first.Contains("hello from user mode") -and $first.Contains("memory is private") `
-  -and $first.Contains("killed") -and $second.Contains("saved-on-disk")
+  -and $first.Contains("killed") -and $first.Contains("cowtest passed") -and $second.Contains("saved-on-disk")
 if ($ok) { Write-Host "PASS" } else { Write-Host "FAIL"; Write-Host $first; Write-Host $second; exit 1 }

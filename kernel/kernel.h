@@ -8,7 +8,7 @@
 #define FS_MAX 4096
 #define USER_TOP 0x40000UL       /* user memory is 0 .. USER_TOP */
 
-enum { PTE_V = 1, PTE_R = 2, PTE_W = 4, PTE_X = 8, PTE_U = 16, PTE_A = 64, PTE_D = 128 };
+enum { PTE_V = 1, PTE_R = 2, PTE_W = 4, PTE_X = 8, PTE_U = 16, PTE_A = 64, PTE_D = 128, PTE_COW = 256 };
 
 struct frame {                   /* all user registers, saved by trapvec */
   uint64_t ra, sp, gp, tp, t0, t1, t2, s0, s1, a0, a1, a2, a3, a4, a5, a6, a7,
@@ -64,3 +64,7 @@ int fs_read(const char *name, char *data, int max);
 int fs_remove(const char *name);
 void fs_list(void);
 int map_devices(uint64_t *table);
+void kref(void *p);
+int krefcount(void *p);
+uint64_t kfree_pages(void);
+int cow_fault(uint64_t *table, uint64_t va);

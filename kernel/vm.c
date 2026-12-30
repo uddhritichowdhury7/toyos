@@ -67,19 +67,47 @@ uint64_t *user_table(void) {
   return t;
 }
 
+// Copy-on-write: share every page, and make writable ones read-only in both.
 int user_copy(uint64_t *to, uint64_t *from) {
   for (uint64_t va = 0; va < USER_TOP; va += PGSIZE) {
     uint64_t *e = walk(from, va, 0);
     if (!e || !(*e & PTE_U)) continue;
+    char *src = (char *)((*e >> 10) << 12);
+#ifdef EAGER_FORK                       // the old way, kept for comparison
     char *page = kalloc();
     if (!page) return -1;
-    char *src = (char *)((*e >> 10) << 12);
     for (int i = 0; i < PGSIZE; i++) page[i] = src[i];
     if (mappages(to, va, (uint64_t)page, PGSIZE, *e & 0x3FF)) {
       kfree(page);
       return -1;
     }
+#else
+    if (*e & PTE_W) *e = (*e & ~(uint64_t)PTE_W) | PTE_COW;
+    if (mappages(to, va, (uint64_t)src, PGSIZE, *e & 0x3FF)) return -1;
+    kref(src);
+#endif
   }
+  asm volatile("sfence.vma");           // the parent's entries changed
+  return 0;
+}
+
+// A write hit a shared page: give this process its own writable copy.
+int cow_fault(uint64_t *table, uint64_t va) {
+  if (va >= USER_TOP) return -1;
+  uint64_t *e = walk(table, va, 0);
+  int need = PTE_V | PTE_U | PTE_COW;
+  if (!e || (*e & need) != (uint64_t)need) return -1;
+  char *old = (char *)((*e >> 10) << 12);
+  uint64_t perm = (*e & 0x3FF & ~(uint64_t)PTE_COW) | PTE_W;
+  if (krefcount(old) > 1) {
+    char *page = kalloc();
+    if (!page) return -1;
+    for (int i = 0; i < PGSIZE; i++) page[i] = old[i];
+    kfree(old);
+    old = page;
+  }
+  *e = (((uint64_t)old >> 12) << 10) | perm;
+  asm volatile("sfence.vma");
   return 0;
 }
 
@@ -103,6 +131,8 @@ char *user_byte(uint64_t *table, uint64_t va, int perm) {
   if (va >= USER_TOP) return 0;
   uint64_t *e = walk(table, va, 0);
   int need = PTE_V | PTE_U | perm;
+  // the kernel writing for a user must also break sharing
+  if (e && (perm & PTE_W) && (*e & PTE_COW) && cow_fault(table, va)) return 0;
   if (!e || (*e & need) != (uint64_t)need) return 0;
   return (char *)(((*e >> 10) << 12) + va % PGSIZE);
 }
