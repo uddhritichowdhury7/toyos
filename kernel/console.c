@@ -6,6 +6,9 @@ void uart_putc(char c) {
   while ((UART[5] & 0x20) == 0) ;
   UART[0] = c;
 }
+int uart_getc(void) {            /* -1 if nothing typed */
+  return (UART[5] & 1) ? UART[0] : -1;
+}
 static void puts_(const char *s) { while (*s) uart_putc(*s++); }
 static void putnum(uint64_t x, int base) {
   char buf[24]; int i = 0;

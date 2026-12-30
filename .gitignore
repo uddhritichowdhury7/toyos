@@ -1,2 +1,3 @@
 kernel.elf
 boot.log
+user/*.elf
