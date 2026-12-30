@@ -1,5 +1,7 @@
 #include "kernel.h"
 
+uint64_t *kernel_table;
+
 int vpn(uint64_t va, int level) {
   int shift = 12 + 9 * level;
   return (va >> shift) & 0x1FF;
@@ -40,6 +42,7 @@ void vm_init(void) {
                2 | 4 | 8 | 64 | 128))
     panic("map kernel");
   uint64_t satp = (8UL << 60) | ((uint64_t)top >> 12);  // 8 = Sv39
+  kernel_table = top;
   asm volatile("sfence.vma");
   asm volatile("csrw satp, %0" : : "r"(satp));
   asm volatile("sfence.vma");

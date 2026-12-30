@@ -5,5 +5,5 @@ Start-Sleep -Seconds 5
 Stop-Process -Id $p.Id -ErrorAction SilentlyContinue
 $p.WaitForExit()
 $out = Get-Content boot.log -Raw
-if ($out -match "kalloc ok" -and $out -match "tick 3") { Write-Host "PASS" }
+if ($out -match "tick 3" -and $out -match "hello from user mode" -and $out -match "user program killed") { Write-Host "PASS" }
 else { Write-Host "FAIL"; Write-Host $out; exit 1 }

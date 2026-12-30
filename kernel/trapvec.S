@@ -1,5 +1,4 @@
-# Saves caller-saved registers, calls trap(), restores them.
-# Kernel traps only: user mode needs a separate path (stage 3).
+# sscratch is 0 in the kernel, and the thread's kernel stack top in user mode.
 .macro EACH op
     \op ra,0(sp)
     \op t0,8(sp)
@@ -21,9 +20,36 @@
 .globl trapvec
 .align 4
 trapvec:
-    addi sp, sp, -128
+    csrrw sp, sscratch, sp      # from user: sp = kernel stack
+    bnez sp, 1f
+    csrrw sp, sscratch, sp      # from kernel: undo the swap
+1:  addi sp, sp, -144
     EACH sd
+    csrrw t0, sscratch, zero    # user sp, or 0 if from kernel
+    sd t0, 128(sp)
+    mv a0, sp
     call trap
+    csrr t0, sstatus
+    andi t0, t0, 0x100          # SPP: 1 = returning to kernel
+    bnez t0, 2f
+    addi t0, sp, 144
+    csrw sscratch, t0
     EACH ld
-    addi sp, sp, 128
+    ld sp, 128(sp)
+    sret
+2:  EACH ld
+    addi sp, sp, 144
+    sret
+
+# enter_user(pc, user_sp): first jump into user mode
+.globl enter_user
+enter_user:
+    csrci sstatus, 2            # no interrupts while switching
+    csrw sscratch, sp
+    csrw sepc, a0
+    li t0, 0x100
+    csrc sstatus, t0            # SPP = user
+    li t0, 0x20
+    csrs sstatus, t0            # interrupts on after sret
+    mv sp, a1
     sret
