@@ -16,6 +16,7 @@ static void worker(const char *name) {
 }
 static void thread_a(void) { worker("A"); }
 static void thread_b(void) { worker("B"); }
+static void thread_c(void) { worker("C"); }
 
 void kmain(void) {
   kprintf("toyos booting\n");
@@ -25,6 +26,7 @@ void kmain(void) {
   kprintf("paging on\n");
   thread_create(thread_a);
   thread_create(thread_b);
+  thread_create(thread_c);
   trap_init();
   for (;;) asm volatile("wfi");
 }
